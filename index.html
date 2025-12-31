@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Night City Todo Dashboard - V's Fixer Edition</title>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --accent: #00ffea;
+      --accent2: #ff0066;
+      --text: #e0e0e0;
+      --card-bg: #141a2b;
+      --card-hover: #1e2538;
+      --border: #00ffea44;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 30px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(20, 26, 43, 0.9);
+    }
+    .header-left h1 {
+      margin: 0;
+      font-size: 2.2em;
+      color: var(--accent);
+      text-shadow: 0 0 15px var(--accent);
+      letter-spacing: 3px;
+    }
+    .header-right {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .level-display, .eddies-display, .skills-btn {
+      background: rgba(0, 255, 234, 0.15);
+      border: 1px solid var(--accent);
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: bold;
+      color: var(--accent);
+      text-shadow: 0 0 8px var(--accent);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .level-display:hover, .eddies-display:hover, .skills-btn:hover {
+      background: rgba(0, 255, 234, 0.3);
+      box-shadow: 0 0 20px var(--accent);
+    }
+    .level-amount, .eddies-amount {
+      font-size: 1.5em;
+      margin-left: 8px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 30px 20px;
+    }
+    .section h2 {
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--accent);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 10px;
+      margin-bottom: 25px;
+      font-size: 1.8em;
+    }
+    .quest-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 25px;
+    }
+    .quest-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 8px 25px rgba(0, 255, 234, 0.15);
+      transition: all 0.4s;
+    }
+    .quest-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 15px 35px rgba(0, 255, 234, 0.3);
+      background: var(--card-hover);
+    }
+    .quest-card.main { border-left: 6px solid var(--accent2); }
+    .quest-card.side { border-left: 6px solid var(--accent); }
+    .quest-title {
+      font-size: 1.5em;
+      color: var(--accent);
+      margin: 0 0 12px;
+      cursor: pointer;
+    }
+    .quest-desc {
+      margin: 12px 0 18px;
+      font-size: 0.95em;
+      opacity: 0.9;
+      cursor: pointer;
+    }
+    .progress-bar {
+      height: 10px;
+      background: #222;
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 18px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      width: 0%;
+      transition: width 0.8s ease;
+    }
+    .steps {
+      margin: 18px 0;
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px dashed #333;
+      font-size: 1em;
+    }
+    .step:last-child { border-bottom: none; }
+    .step input[type="checkbox"] {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--accent);
+      border-radius: 4px;
+      margin-right: 15px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.3s;
+      box-shadow: 0 0 8px rgba(0, 255, 234, 0.3);
+    }
+    .step input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 15px var(--accent);
+    }
+    .step input[type="checkbox"]:checked::after {
+      content: '✓';
+      position: absolute;
+      color: #000;
+      font-weight: bold;
+      font-size: 15px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .step span {
+      flex: 1;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .step span.completed {
+      text-decoration: line-through;
+      opacity: 0.6;
+      position: relative;
+    }
+    .step span.completed::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0; right: 0;
+      height: 2px;
+      background: var(--accent2);
+      animation: glitch-line 2s infinite;
+    }
+    .delete-step {
+      background: none;
+      border: none;
+      color: var(--accent2);
+      font-size: 1.8em;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 0;
+      margin-left: 15px;
+      text-shadow: 0 0 8px var(--accent2);
+      line-height: 1;
+    }
+    .delete-step:hover {
+      color: #ff3388;
+      text-shadow: 0 0 15px var(--accent2);
+      transform: scale(1.2);
+    }
+    .add-step-btn {
+      display: inline-block;
+      background: transparent;
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      padding: 10px 20px;
+      margin-top: 15px;
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+    .add-step-btn:hover {
+      background: rgba(0, 255, 234, 0.15);
+      box-shadow: 0 0 20px var(--accent);
+    }
+    .reward {
+      margin-top: 18px;
+      padding: 14px;
+      background: rgba(0, 255, 234, 0.1);
+      border-radius: 8px;
+      font-weight: bold;
+      color: var(--accent);
+    }
+    .add-btn {
+      display: block;
+      width: 100%;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 18px;
+      font-size: 1.4em;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 10px;
+      margin: 35px 0 10px;
+      text-align: center;
+      box-shadow: 0 0 25px var(--accent);
+      transition: all 0.3s;
+    }
+    .add-btn:hover {
+      transform: scale(1.02);
+      box-shadow: 0 0 40px var(--accent);
+    }
+    .delete-btn {
+      background: transparent;
+      border: 2px solid var(--accent2);
+      color: var(--accent2);
+      padding: 10px 20px;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.3s;
+      margin-top: 15px;
+    }
+    .delete-btn:hover {
+      background: var(--accent2);
+      color: #000;
+      box-shadow: 0 0 20px var(--accent2);
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.92);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: var(--card-bg);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 40px;
+      width: 90%;
+      max-width: 700px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 0 50px var(--accent);
+      position: relative;
+      animation: scanline 6s linear infinite;
+      text-align: center;
+    }
+    .modal-content::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+      background: var(--accent);
+      animation: scan 3s linear infinite;
+    }
+    .modal h3 {
+      color: var(--accent);
+      font-size: 2.4em;
+      margin-bottom: 30px;
+      text-shadow: 0 0 15px var(--accent);
+    }
+    input, textarea, select {
+      background: #0f141f;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 12px 0;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 1em;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    .reward-checkboxes {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin: 20px 0;
+      text-align: left;
+    }
+    .reward-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.1em;
+      color: var(--accent);
+    }
+    .reward-checkbox input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .reward-group {
+      display: none;
+      margin-top: 10px;
+    }
+    .reward-group.active {
+      display: block;
+    }
+    .modal-actions {
+      text-align: center;
+      margin-top: 35px;
+      padding: 20px 0;
+      background: rgba(0, 255, 234, 0.05);
+      border-top: 1px dashed var(--accent);
+    }
+    .modal-actions button {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 12px 30px;
+      margin: 0 15px;
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 1.1em;
+      transition: all 0.3s;
+    }
+    .modal-actions button:hover {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 0 20px var(--accent);
+    }
+    .modal-actions button.cancel {
+      border-color: #666;
+      color: #666;
+    }
+    .modal-actions button.cancel:hover {
+      background: #666;
+      color: #fff;
+    }
+
+    .skills-container {
+      max-height: 60vh;
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+    .skill-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 0;
+      border-bottom: 1px dashed #333;
+      font-size: 1.2em;
+    }
+    .skill-name {
+      color: var(--accent);
+      font-weight: bold;
+    }
+    .skill-xp {
+      color: var(--accent);
+      font-weight: bold;
+      font-size: 1.3em;
+    }
+    .delete-skill-btn {
+      background: transparent;
+      border: 1px solid var(--accent2);
+      color: var(--accent2);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.9em;
+      cursor: pointer;
+    }
+    .delete-skill-btn:hover {
+      background: var(--accent2);
+      color: #000;
+    }
+    .add-skill-input {
+      display: flex;
+      margin-top: 20px;
+      gap: 10px;
+    }
+    .add-skill-input input {
+      flex: 1;
+    }
+    .add-skill-input button {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .level-up-title {
+      font-size: 3em;
+      color: #ff00ff;
+      text-shadow: 0 0 30px #ff00ff;
+      animation: glow 1.5s infinite alternate;
+    }
+    @keyframes glow {
+      from { text-shadow: 0 0 20px #ff00ff; }
+      to { text-shadow: 0 0 50px #ff00ff, 0 0 70px #ff00ff; }
+    }
+
+    .complete-title {
+      font-size: 1.8em;
+      color: var(--accent);
+      margin: 25px 0;
+    }
+    .complete-reward {
+      font-size: 1.6em;
+      color: #00ffaa;
+      margin: 25px 0;
+      padding: 20px;
+      background: rgba(0, 255, 170, 0.15);
+      border-radius: 10px;
+      text-shadow: 0 0 12px #00ffaa;
+    }
+
+    @keyframes glitch-line {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(5px); }
+      40% { transform: translateX(-5px); }
+    }
+    @keyframes scan {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    @keyframes scanline {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 100vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>NIGHT CITY DASHBOARD</h1>
+    </div>
+    <div class="header-right">
+      <div class="level-display">Level: <span class="level-amount" id="level-amount">1</span></div>
+      <div class="eddies-display">Eddies: <span class="eddies-amount" id="eddies-amount">0</span></div>
+      <div class="skills-btn" onclick="openSkillsModal()">SKILLS</div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="section">
+      <h2>MAIN QUESTS // 主線任務</h2>
+      <div id="main-list" class="quest-list"></div>
+      <button class="add-btn" onclick="openQuestModal('main')">+ ADD MAIN QUEST</button>
+    </div>
+
+    <div class="section">
+      <h2>SIDE GIGS // 支線任務</h2>
+      <div id="side-list" class="quest-list"></div>
+      <button class="add-btn" onclick="openQuestModal('side')">+ ADD SIDE GIG</button>
+    </div>
+  </div>
+
+  <!-- 新增任務 Modal -->
+  <div id="quest-modal" class="modal">
+    <div class="modal-content">
+      <h3 id="quest-modal-title">ADD NEW QUEST</h3>
+      <input id="new-title" placeholder="Quest Title" />
+      <textarea id="new-desc" placeholder="Description..."></textarea>
+      <input id="new-step1" placeholder="First Step" />
+
+      <div class="reward-checkboxes">
+        <label class="reward-checkbox">
+          <input type="checkbox" id="reward-eddies-check" onchange="toggleRewardGroup('eddies')">
+          金錢 (Eddies)
+        </label>
+        <div id="eddies-group" class="reward-group">
+          <input id="reward-eddies" type="number" placeholder="輸入金額 (e.g. 10000)" min="1" />
+        </div>
+
+        <label class="reward-checkbox">
+          <input type="checkbox" id="reward-skill-check" onchange="toggleRewardGroup('skill')">
+          技能經驗值 (Skill XP)
+        </label>
+        <div id="skill-group" class="reward-group">
+          <select id="reward-skill"></select>
+          <input id="reward-skill-xp" type="number" placeholder="輸入經驗值 (e.g. 50)" min="1" />
+        </div>
+
+        <label class="reward-checkbox">
+          <input type="checkbox" id="reward-character-check" onchange="toggleRewardGroup('character')">
+          角色經驗值 (Character XP)
+        </label>
+        <div id="character-group" class="reward-group">
+          <input id="reward-character-xp" type="number" placeholder="輸入角色經驗值 (e.g. 100)" min="1" />
+        </div>
+      </div>
+
+      <p style="color:#888; font-size:0.9em; margin:20px 0;">
+        提示：如果不勾選任何獎勵，系統會根據步驟數量自動分配！
+      </p>
+
+      <div class="modal-actions">
+        <button onclick="saveNewQuest()">CONFIRM // 添加</button>
+        <button class="cancel" onclick="closeModal('quest-modal')">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增步驟 Modal -->
+  <div id="step-modal" class="modal">
+    <div class="modal-content">
+      <h3>ADD NEW STEP</h3>
+      <input id="new-step-text" placeholder="Step description" />
+      <div class="modal-actions">
+        <button onclick="saveNewStep()">CONFIRM // 添加步驟</button>
+        <button class="cancel" onclick="closeModal('step-modal')">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 技能管理 Modal -->
+  <div id="skills-modal" class="modal">
+    <div class="modal-content">
+      <h3>SKILLS MANAGEMENT</h3>
+      <p style="color:#888; text-align:center; margin-bottom:20px;">目前沒有技能？快新增吧，merc！</p>
+      <div class="skills-container" id="skills-list"></div>
+      <div class="add-skill-input">
+        <input id="new-skill-name" placeholder="新技能名稱 (e.g. Blades, Cool, Reflexes)" />
+        <button onclick="addCustomSkill()">+ ADD SKILL</button>
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeModal('skills-modal')">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 任務完成彈窗 -->
+  <div id="complete-modal" class="modal">
+    <div class="modal-content">
+      <h3>QUEST COMPLETE</h3>
+      <div class="complete-title" id="complete-title">Untitled Quest</div>
+      <div class="complete-reward" id="complete-reward">You've earned your reward!</div>
+      <p style="color:#aaa; margin:35px 0; font-size:1.1em;">Keep grinding, V.</p>
+      <button onclick="closeModal('complete-modal')" style="background:var(--accent); color:#000; padding:16px 50px; font-size:1.3em; border:none; border-radius:10px; cursor:pointer; box-shadow:0 0 30px var(--accent);">
+        GOT IT // 確認
+      </button>
+    </div>
+  </div>
+
+  <!-- 升級彈窗 -->
+  <div id="levelup-modal" class="modal">
+    <div class="modal-content">
+      <h3 class="level-up-title">LEVEL UP!</h3>
+      <p style="font-size:1.8em; color:var(--accent); margin:30px 0;">你已升到 <span id="new-level">2</span> 級！</p>
+      <p style="color:#ccc; font-size:1.2em;">所有未來任務獎勵永久增加 +10%</p>
+      <button onclick="closeModal('levelup-modal')" style="background:#ff00ff; color:#000; padding:16px 50px; font-size:1.3em; border:none; border-radius:10px; cursor:pointer; box-shadow:0 0 40px #ff00ff;">
+        HELL YEAH // 確認
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const storageKey = 'cyberpunk2077-todo-v12.3';
+    let currentType = '';
+    let currentQuestIndex = -1;
+
+    function getDefaultData() {
+      return {
+        level: 1,
+        characterXP: 0,
+        eddies: 0,
+        skills: {},
+        customSkills: [],
+        main: [],
+        side: []
+      };
+    }
+
+    function loadData() {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : getDefaultData();
+    }
+
+    function saveData(data) {
+      localStorage.setItem(storageKey, JSON.stringify(data));
+    }
+
+    function updateHeader() {
+      const data = loadData();
+      document.getElementById('level-amount').textContent = data.level;
+      document.getElementById('eddies-amount').textContent = data.eddies.toLocaleString();
+    }
+
+    function calculateBaseReward(stepCount) {
+      if (stepCount <= 2) return { eddies: 2000, skillXP: 20, characterXP: 30 };
+      if (stepCount <= 5) return { eddies: 5000, skillXP: 50, characterXP: 80 };
+      if (stepCount <= 9) return { eddies: 10000, skillXP: 100, characterXP: 150 };
+      if (stepCount <= 14) return { eddies: 20000, skillXP: 200, characterXP: 300 };
+      return { eddies: 35000, skillXP: 350, characterXP: 500 };
+    }
+
+    function getMultiplier(type, level) {
+      let mult = 1.0;
+      if (type === 'main') mult *= 1.5;
+      mult += (level - 1) * 0.1;
+      return mult;
+    }
+
+    function generateAutoReward(type, stepCount, level) {
+      const base = calculateBaseReward(stepCount);
+      const mult = getMultiplier(type, level);
+      const data = loadData();
+      const skills = data.customSkills;
+      const randomSkill = skills.length > 0 ? skills[Math.floor(Math.random() * skills.length)] : null;
+
+      return {
+        eddies: Math.round(base.eddies * mult),
+        skillXP: randomSkill ? { skill: randomSkill, amount: Math.round(base.skillXP * mult) } : null,
+        characterXP: Math.round(base.characterXP * mult)
+      };
+    }
+
+    function formatReward(reward, type, stepCount, level) {
+      if (!reward) {
+        const auto = generateAutoReward(type, stepCount, level);
+        let parts = [];
+        parts.push(`+${auto.eddies.toLocaleString()} Eddies`);
+        if (auto.skillXP) parts.push(`+${auto.skillXP.amount} ${auto.skillXP.skill.toUpperCase()} XP`);
+        parts.push(`+${auto.characterXP} Character XP`);
+        return parts.join(' & ') + ' (Auto)';
+      }
+      let parts = [];
+      if (reward.eddies) parts.push(`+${reward.eddies.toLocaleString()} Eddies`);
+      if (reward.skillXP) parts.push(`+${reward.skillXP.amount} ${reward.skillXP.skill.toUpperCase()} XP`);
+      if (reward.characterXP) parts.push(`+${reward.characterXP} Character XP`);
+      return parts.length > 0 ? parts.join(' & ') : 'No reward set';
+    }
+
+    function renderQuests() {
+      const data = loadData();
+      ['main', 'side'].forEach(type => {
+        const listEl = document.getElementById(type + '-list');
+        listEl.innerHTML = '';
+        data[type].forEach((quest, index) => {
+          const doneCount = quest.steps.filter(s => s.done).length;
+          const totalSteps = quest.steps.length || 1;
+          const progress = totalSteps > 0 ? (doneCount / totalSteps) * 100 : 0;
+
+          const displayReward = formatReward(quest.reward, type, quest.steps.length, data.level);
+
+          const card = document.createElement('div');
+          card.className = `quest-card ${type}`;
+          card.innerHTML = `
+            <h3 class="quest-title" ondblclick="editTitle(this, '${type}', ${index})">${quest.title || 'Untitled Quest'}</h3>
+            <div class="quest-desc" ondblclick="editDesc(this, '${type}', ${index})">${quest.desc || 'Click to edit description...'}</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+            <div class="steps" id="steps-${type}-${index}"></div>
+            <button class="add-step-btn" onclick="openStepModal('${type}', ${index})">+ ADD NEW STEP</button>
+            <div class="reward">${displayReward}</div>
+            <div style="text-align:right; margin-top:15px;">
+              <button class="delete-btn" onclick="deleteQuest('${type}', ${index})">DELETE QUEST</button>
+            </div>
+          `;
+          listEl.appendChild(card);
+          renderSteps(type, index, quest.steps);
+        });
+      });
+      updateHeader();
+    }
+
+    function renderSteps(type, questIndex, steps) {
+      const container = document.getElementById(`steps-${type}-${questIndex}`);
+      if (!container) return;
+      container.innerHTML = '';
+      steps.forEach((step, stepIndex) => {
+        const div = document.createElement('div');
+        div.className = 'step';
+        div.innerHTML = `
+          <input type="checkbox" ${step.done ? 'checked' : ''} onchange="toggleStep('${type}', ${questIndex}, ${stepIndex})">
+          <span ondblclick="editStep(this, '${type}', ${questIndex}, ${stepIndex})" ${step.done ? 'class="completed"' : ''}>
+            ${step.text || 'New step'}
+          </span>
+          <button class="delete-step" onclick="deleteStep('${type}', ${questIndex}, ${stepIndex})">×</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderSkillsList() {
+      const data = loadData();
+      const container = document.getElementById('skills-list');
+      container.innerHTML = '';
+      const skills = data.customSkills;
+      if (skills.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#666;">No skills yet. Add your first one!</p>';
+        return;
+      }
+      skills.forEach(skill => {
+        const div = document.createElement('div');
+        div.className = 'skill-item';
+        div.innerHTML = `
+          <span class="skill-name">${skill.toUpperCase()}</span>
+          <span class="skill-xp">${data.skills[skill] || 0} XP</span>
+          <button class="delete-skill-btn" onclick="deleteCustomSkill('${skill}')">DELETE</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function updateRewardSkillSelect() {
+      const select = document.getElementById('reward-skill');
+      select.innerHTML = '';
+      const data = loadData();
+      const skills = data.customSkills;
+      if (skills.length === 0) {
+        const opt = document.createElement('option');
+        opt.disabled = true;
+        opt.textContent = 'No skills available (add in SKILLS menu)';
+        select.appendChild(opt);
+      } else {
+        skills.forEach(skill => {
+          const opt = document.createElement('option');
+          opt.value = skill;
+          opt.textContent = skill.toUpperCase();
+          select.appendChild(opt);
+        });
+      }
+    }
+
+    function toggleRewardGroup(group) {
+      const check = document.getElementById(`reward-${group}-check`);
+      const groupEl = document.getElementById(`${group}-group`);
+      groupEl.classList.toggle('active', check.checked);
+    }
+
+    function addCustomSkill() {
+      const nameInput = document.getElementById('new-skill-name');
+      const name = nameInput.value.trim().toLowerCase();
+      if (!name) {
+        alert('請輸入技能名稱！');
+        return;
+      }
+      const data = loadData();
+      if (data.customSkills.includes(name)) {
+        alert('這個技能已經存在了！');
+        return;
+      }
+      data.customSkills.push(name);
+      data.skills[name] = 0;
+      saveData(data);
+      nameInput.value = '';
+      renderSkillsList();
+      updateRewardSkillSelect();
+    }
+
+    function deleteCustomSkill(skill) {
+      if (confirm(`永久刪除技能 ${skill.toUpperCase()}？所有經驗值將歸零！`)) {
+        const data = loadData();
+        data.customSkills = data.customSkills.filter(s => s !== skill);
+        delete data.skills[skill];
+        saveData(data);
+        renderSkillsList();
+        updateRewardSkillSelect();
+      }
+    }
+
+    function openSkillsModal() {
+      renderSkillsList();
+      document.getElementById('skills-modal').classList.add('active');
+    }
+
+    function applyReward(reward) {
+      if (!reward) return;
+      const data = loadData();
+      const oldCharacterXP = data.characterXP || 0;
+
+      if (reward.eddies) data.eddies += reward.eddies;
+      if (reward.skillXP) {
+        const { skill, amount } = reward.skillXP;
+        data.skills[skill] = (data.skills[skill] || 0) + amount;
+      }
+      if (reward.characterXP) data.characterXP = oldCharacterXP + reward.characterXP;
+
+      saveData(data);
+      updateHeader();
+      checkLevelUp(oldCharacterXP);
+    }
+
+    function checkLevelUp(oldCharacterXP) {
+      const data = loadData();
+      const oldLevel = Math.floor(oldCharacterXP / 500) + 1;
+      const newLevel = Math.floor(data.characterXP / 500) + 1;
+      if (newLevel > oldLevel) {
+        data.level = newLevel;
+        saveData(data);
+        document.getElementById('new-level').textContent = newLevel;
+        document.getElementById('levelup-modal').classList.add('active');
+      }
+    }
+
+    function checkQuestComplete(type, questIndex) {
+      const data = loadData();
+      const quest = data[type][questIndex];
+      if (quest.steps.length > 0 && quest.steps.every(s => s.done)) {
+        let reward = quest.reward;
+        if (!reward) {
+          reward = generateAutoReward(type, quest.steps.length, data.level);
+        }
+        document.getElementById('complete-title').textContent = quest.title || 'Quest';
+        document.getElementById('complete-reward').textContent = formatReward(reward, type, quest.steps.length, data.level);
+        applyReward(reward);
+        document.getElementById('complete-modal').classList.add('active');
+      }
+    }
+
+    function toggleStep(type, questIndex, stepIndex) {
+      const data = loadData();
+      data[type][questIndex].steps[stepIndex].done = !data[type][questIndex].steps[stepIndex].done;
+      saveData(data);
+      renderQuests();
+      checkQuestComplete(type, questIndex);
+    }
+
+    function saveNewQuest() {
+      const title = document.getElementById('new-title').value.trim() || 'New Quest';
+      const desc = document.getElementById('new-desc').value.trim();
+      const step1 = document.getElementById('new-step1').value.trim();
+
+      const data = loadData();
+      const tempSteps = step1 ? [{ text: step1, done: false }] : [{ text: 'First step', done: false }];
+
+      let reward = {};
+
+      const hasEddies = document.getElementById('reward-eddies-check').checked;
+      const hasSkill = document.getElementById('reward-skill-check').checked;
+      const hasCharacter = document.getElementById('reward-character-check').checked;
+
+      if (hasEddies || hasSkill || hasCharacter) {
+        if (hasEddies) {
+          const amount = parseInt(document.getElementById('reward-eddies').value);
+          if (amount > 0) reward.eddies = amount;
+        }
+        if (hasSkill) {
+          const skill = document.getElementById('reward-skill').value;
+          const amount = parseInt(document.getElementById('reward-skill-xp').value);
+          if (skill && amount > 0) reward.skillXP = { skill, amount };
+        }
+        if (hasCharacter) {
+          const amount = parseInt(document.getElementById('reward-character-xp').value);
+          if (amount > 0) reward.characterXP = amount;
+        }
+      } else {
+        reward = generateAutoReward(currentType, tempSteps.length, data.level);
+      }
+
+      const newQuest = {
+        title,
+        desc: desc || 'Click to edit description...',
+        steps: tempSteps,
+        reward: Object.keys(reward).length > 0 ? reward : null
+      };
+      data[currentType].push(newQuest);
+      saveData(data);
+      closeModal('quest-modal');
+      renderQuests();
+    }
+
+    function openQuestModal(type) {
+      currentType = type;
+      document.getElementById('quest-modal-title').textContent = type === 'main' ? 'ADD MAIN QUEST' : 'ADD SIDE GIG';
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-desc').value = '';
+      document.getElementById('new-step1').value = '';
+
+      document.getElementById('reward-eddies-check').checked = false;
+      document.getElementById('reward-skill-check').checked = false;
+      document.getElementById('reward-character-check').checked = false;
+      document.getElementById('reward-eddies').value = '';
+      document.getElementById('reward-skill-xp').value = '';
+      document.getElementById('reward-character-xp').value = '';
+      document.querySelectorAll('.reward-group').forEach(g => g.classList.remove('active'));
+
+      updateRewardSkillSelect();
+      document.getElementById('quest-modal').classList.add('active');
+    }
+
+    function openStepModal(type, questIndex) {
+      currentType = type;
+      currentQuestIndex = questIndex;
+      document.getElementById('new-step-text').value = '';
+      document.getElementById('step-modal').classList.add('active');
+    }
+
+    function saveNewStep() {
+      const text = document.getElementById('new-step-text').value.trim();
+      if (!text) return;
+      const data = loadData();
+      data[currentType][currentQuestIndex].steps.push({ text, done: false });
+      saveData(data);
+      closeModal('step-modal');
+      renderQuests();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function deleteStep(type, questIndex, stepIndex) {
+      const data = loadData();
+      data[type][questIndex].steps.splice(stepIndex, 1);
+      saveData(data);
+      renderQuests();
+    }
+
+    function deleteQuest(type, index) {
+      if (confirm('Flatline this quest forever?')) {
+        const data = loadData();
+        data[type].splice(index, 1);
+        saveData(data);
+        renderQuests();
+      }
+    }
+
+    function editTitle(el, type, index) { inlineEdit(el, type, index, 'title'); }
+    function editDesc(el, type, index) { inlineEdit(el, type, index, 'desc', 'textarea', 4); }
+    function editStep(el, type, qIdx, sIdx) {
+      const input = document.createElement('input');
+      input.value = el.innerText;
+      input.style.width = '100%';
+      input.onblur = () => {
+        const val = input.value.trim() || 'New step';
+        const data = loadData();
+        data[type][qIdx].steps[sIdx].text = val;
+        saveData(data);
+        renderSteps(type, qIdx, data[type][qIdx].steps);
+      };
+      input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+      el.innerHTML = ''; el.appendChild(input); input.focus();
+    }
+
+    function inlineEdit(el, type, index, field, tag = 'input', rows = 1) {
+      const old = el.innerText;
+      const inputEl = document.createElement(tag === 'textarea' ? 'textarea' : 'input');
+      if (tag === 'textarea') inputEl.rows = rows;
+      inputEl.value = old;
+      inputEl.style.width = '100%';
+      inputEl.onblur = () => {
+        const val = inputEl.value.trim() || (field === 'title' ? 'Untitled Quest' : 'Click to edit description...');
+        const data = loadData();
+        data[type][index][field] = val;
+        saveData(data);
+        el.innerText = val;
+      };
+      inputEl.onkeydown = e => { if (e.key === 'Enter' && tag !== 'textarea') inputEl.blur(); };
+      el.innerHTML = ''; el.appendChild(inputEl); inputEl.focus();
+    }
+
+    // 初始化
+    updateHeader();
+    renderQuests();
+  </script>
+</body>
+</html>
